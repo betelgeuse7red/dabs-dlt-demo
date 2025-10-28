@@ -1,0 +1,21 @@
+resources:
+  pipelines:
+    bronze-pipeline-customer-profile:
+      name: bronze-pipeline-customer-profile
+      schema: ${var.bronze_schema}
+      catalog: ${var.catalog}
+      serverless: true
+
+      libraries:
+        - glob:
+            include: ../../src/bronze/customer_profile.sql
+
+    silver-pipeline-customer-profile:
+      name: silver-pipeline-customer-profile
+      schema: ${var.silver_schema}
+      catalog: ${var.catalog}
+      serverless: true
+
+      libraries:
+        - glob:
+            include: ../../src/silver/customer_profile.sql

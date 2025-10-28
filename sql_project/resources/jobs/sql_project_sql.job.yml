@@ -1,0 +1,54 @@
+# A job running SQL queries on a SQL warehouse
+resources:
+  jobs:
+    Customer_Profile_Job:
+      name: Customer_Profile_Job
+      trigger:
+        periodic:
+          interval: 1
+          unit: DAYS
+
+      # email_notifications:
+      #   on_failure:
+      #     - doctoreipe@gmail.com
+
+
+      tasks:
+
+        - task_key: deploy-sql-utils
+          notebook_task:
+            notebook_path: ../../src/bronze/utility_functions.py
+            base_parameters:
+              schema: ${var.bronze_schema}
+              catalog: ${var.catalog}
+
+
+        # 2 tasks for customer profile
+
+        - task_key: bronze-customer-profile-task
+          depends_on:
+            - task_key: deploy-sql-utils
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.bronze-pipeline-customer-profile.id}
+          max_retries: 0
+
+
+        - task_key: silver-customer-profile-task
+          depends_on:
+            - task_key: bronze-customer-profile-task
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.silver-pipeline-customer-profile.id}
+          max_retries: 0
+
+        - task_key: gold-customer-profile-task
+          depends_on:
+            - task_key: silver-customer-profile-task
+          notebook_task:
+            notebook_path: ../../src/gold/customer_profile.sql
+
+          max_retries: 0
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED
+
+ 
